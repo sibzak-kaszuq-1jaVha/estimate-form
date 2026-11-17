@@ -58,27 +58,18 @@
       <div id="partsCountRow" class="hidden">
         <label for="partsCountChoice">稼働レベル</label>
         <select id="partsCountChoice">
-          <option value="parts_30">簡易稼働（30パーツ以下）</option>
-          <option value="parts_50">中程度稼働（50パーツ以下）</option>
+          <option value="parts_50" selected>中稼働（50パーツ以下）</option>
           <option value="parts_100">高稼働（100パーツ以下）</option>
           <option value="parts_over_100">超高稼働（100パーツ以上）</option>
         </select>
       </div>
 
-      <div id="loopRichnessRow" class="hidden">
-        <label for="loopRichness">リッチさ</label>
-        <select id="loopRichness">
-          <option value="loop_richness_low">低稼働（1~2箇所）</option>
-          <option value="loop_richness_mid" selected>中稼働（3~5箇所）</option>
+      <div id="richnessRow" class="hidden">
+        <label for="richness">リッチさ</label>
+        <select id="richness">
+          <option value="loop_richness_low">低稼働（1〜2箇所）</option>
+          <option value="loop_richness_mid" selected>中稼働（3〜5箇所）</option>
           <option value="loop_richness_high">高稼働（6箇所以上）</option>
-        </select>
-      </div>
-
-      <div id="loopTrackingRow" class="hidden">
-        <label for="loopTracking">Live2Dトラッキング</label>
-        <select id="loopTracking">
-          <option value="loop_tracking_yes">あり</option>
-          <option value="loop_tracking_no" selected>なし</option>
         </select>
       </div>
 
@@ -185,6 +176,6 @@
     </section>
   </main>
 
-  <script src="script.js?v=20260817-1"></script>
+  <script src="script.js?v=20261117-3"></script>
 </body>
 </html>

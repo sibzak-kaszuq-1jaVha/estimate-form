@@ -8,10 +8,10 @@ const GOOGLE_FORM_URL = "https://forms.gle/Uaienez6aJw63dor7";
 const LIVE2D_CAMPAIGN = {
   enabled: true,
   priceMultiplier: 0.4,
-  hideHighLevelOptions: true
+  hideOver100Option: true
 };
 const LIVE2D_DEFAULT_ALL_CHECKED = true;
-const DEFAULT_TOP_CATEGORY_KEY = "loop_animation";
+const DEFAULT_TOP_CATEGORY_KEY = "live2d_asset_item";
 let lastTopCategoryKey = "";
 
 const REQUEST_TREE = [
@@ -92,12 +92,24 @@ const REQUEST_TREE = [
     label: "Live2Dモデル"
   },
   {
+    key: "live2d_asset_item",
+    label: "Live2Dアセットアイテム",
+    showRichness: true,
+    diffAdditionKey: "live2dAssetDiffEach",
+    children: [
+      { key: "live2d_asset_mic", label: "マイクアセット" },
+      { key: "live2d_asset_other", label: "小物アイテム" }
+    ]
+  },
+  {
     key: "loop_animation",
     label: "ループアニメーション",
+    showRichness: true,
+    diffAdditionKey: "loopDiffEach",
     children: [
       { key: "loop_waiting", label: "待機画面" },
-      { key: "loop_asset_mic", label: "マイクアセット", showLoopDiff: true },
-      { key: "loop_asset_other", label: "その他 アクセサリー等アセット", showLoopDiff: true }
+      { key: "loop_asset_mic", label: "マイクアセット" },
+      { key: "loop_asset_other", label: "その他アクセサリーなど" }
     ]
   }
 ];
@@ -109,8 +121,8 @@ const rows = rowIds.map((id) => document.getElementById(id));
 
 const live2dChecksRow = document.getElementById("live2dChecksRow");
 const partsCountRow = document.getElementById("partsCountRow");
-const loopRichnessRow = document.getElementById("loopRichnessRow");
-const loopTrackingRow = document.getElementById("loopTrackingRow");
+const richnessRow = document.getElementById("richnessRow");
+const richness = document.getElementById("richness");
 const diffRow = document.getElementById("diffRow");
 const estimateTotal = document.getElementById("estimateTotal");
 const estimateDelivery = document.getElementById("estimateDelivery");
@@ -139,11 +151,12 @@ const LEVEL_LABELS_BY_CATEGORY = {
   bg_illust: ["描き込み重視", "サイズ、範囲", "追加詳細", "最終詳細"],
   standing: ["依頼内容", "目的", "三面図要否", "最終詳細"],
   live2d_model: ["依頼内容", "目的", "差分数", "最終詳細"],
-  loop_animation: ["依頼内容", "目的", "差分数", "最終詳細"]
+  loop_animation: ["欲しい物", "リッチさ", "差分数", "最終詳細"]
 };
 const DEFAULT_SELECTIONS_BY_CATEGORY = {
   bg_illust: ["render_char", "size_full"],
   standing: ["standing_keyvisual", "standing_char_new", "three_no"],
+  live2d_asset_item: ["live2d_asset_mic"],
   loop_animation: ["loop_asset_mic"]
 };
 
@@ -156,13 +169,16 @@ function getInt(id) {
   return Number.isNaN(raw) || raw < 0 ? 0 : raw;
 }
 
-function weeksToLabel(weeks) {
-  const rounded = Math.max(1, Math.round(weeks));
-  const months = Math.floor(rounded / 4);
-  const rest = rounded % 4;
-  if (months > 0 && rest > 0) return `${months}ヶ月 + ${rest}週間`;
-  if (months > 0) return `${months}ヶ月`;
-  return `${rest}週間`;
+function deliveryDaysToLabel(deliveryDays) {
+  const totalWeeks = Math.floor(deliveryDays / 7);
+  const months = Math.floor(totalWeeks / 4);
+  const weeks = totalWeeks % 4;
+  const days = deliveryDays % 7;
+  const parts = [];
+  if (months) parts.push(`${months}ヶ月`);
+  if (weeks) parts.push(`${weeks}週間`);
+  if (days) parts.push(`${days}日`);
+  return parts.join(" + ") || "-";
 }
 
 function parseDateInput(value) {
@@ -222,16 +238,15 @@ function formatDateRange(startDate, endDate) {
   return `${startLabel}~${endLabel}ごろ`;
 }
 
-function getScheduleRange(estimateWeeks) {
+function getScheduleRange(deliveryDays) {
   const configuredStartDate = parseDateInput(scheduleConfig.startDate);
   const startDate = getEffectiveStartDate(configuredStartDate);
   if (!startDate) {
     return { startLabel: "-", dueLabel: "-" };
   }
   const startRangeEnd = addDays(startDate, 6);
-  const deliveryDays = Math.max(1, Math.round(estimateWeeks || 0)) * 7;
-  const dueRangeStart = addDays(startDate, deliveryDays);
-  const dueRangeEnd = addDays(startRangeEnd, deliveryDays);
+  const dueRangeStart = addDays(startDate, deliveryDays || 7);
+  const dueRangeEnd = addDays(dueRangeStart, 6);
   return {
     startLabel: formatDateRange(startDate, startRangeEnd),
     dueLabel: formatDateRange(dueRangeStart, dueRangeEnd)
@@ -326,13 +341,12 @@ function updateLevelLabels() {
 function updateSpecialRows(path) {
   const topKey = path[0]?.key || "";
   const isLive2D = topKey === "live2d_model";
-  const isLoopAnimation = topKey === "loop_animation";
+  const showRichness = Boolean(path[0]?.showRichness);
   const enteredLive2D = isLive2D && lastTopCategoryKey !== "live2d_model";
   bgIllustReference.classList.toggle("hidden", topKey !== "bg_illust");
   live2dChecksRow.classList.toggle("hidden", !isLive2D);
   live2dLimitedBanner.classList.toggle("hidden", !(isLive2D && LIVE2D_CAMPAIGN.enabled));
-  loopRichnessRow.classList.toggle("hidden", !isLoopAnimation);
-  loopTrackingRow.classList.toggle("hidden", !isLoopAnimation);
+  richnessRow.classList.toggle("hidden", !showRichness);
 
   if (enteredLive2D && LIVE2D_DEFAULT_ALL_CHECKED) {
     document.getElementById("live2dCharDesign").checked = true;
@@ -344,25 +358,26 @@ function updateSpecialRows(path) {
     document.getElementById("live2dCharDesign").checked ||
     document.getElementById("live2dPartsDraft").checked ||
     document.getElementById("live2dModeling").checked;
-  partsCountRow.classList.toggle("hidden", !(isLive2D && anyLive2dChecked));
+  const showLive2dDetails = isLive2D && anyLive2dChecked;
+  partsCountRow.classList.toggle("hidden", !showLive2dDetails);
 
-  const showLoopDiff = path.some((n) => n.showLoopDiff);
-  const showLive2dDiff = isLive2D && anyLive2dChecked && !partsCountRow.classList.contains("hidden");
-  const showDiff = showLoopDiff || showLive2dDiff;
-  diffRow.classList.toggle("hidden", !showDiff);
+  const diffAdditionKey = showLive2dDetails
+    ? "live2dDiffEach"
+    : path[0]?.diffAdditionKey;
+  diffRow.classList.toggle("hidden", !diffAdditionKey);
 
   if (!isLive2D) {
     document.getElementById("live2dCharDesign").checked = false;
     document.getElementById("live2dPartsDraft").checked = false;
     document.getElementById("live2dModeling").checked = false;
-    document.getElementById("partsCountChoice").value = "parts_30";
+    partsCountChoice.value = "parts_50";
   }
-  if (!isLoopAnimation) {
-    document.getElementById("loopRichness").value = "loop_richness_mid";
-    document.getElementById("loopTracking").value = "loop_tracking_no";
+  if (!showRichness || topKey !== lastTopCategoryKey) {
+    richness.value = "loop_richness_mid";
   }
-  if (!showDiff) document.getElementById("diffCount").value = "0";
+  if (!diffAdditionKey) document.getElementById("diffCount").value = "0";
   lastTopCategoryKey = topKey;
+  return diffAdditionKey;
 }
 
 function addLine(lines, label, value) {
@@ -375,12 +390,12 @@ function multiply(rule) {
 
 function buildEstimate() {
   const path = getPath();
-  updateSpecialRows(path);
+  const diffAdditionKey = updateSpecialRows(path);
 
   if (!PRICE_TABLE) {
     return {
       total: 0,
-      weeks: 0,
+      deliveryDays: 0,
       lines: [{ label: "料金表", value: priceTableLoadError || "prices.jsonを読み込めません" }],
       hasPriceTable: false
     };
@@ -389,7 +404,7 @@ function buildEstimate() {
   const topKey = path[0]?.key;
   const base = PRICE_TABLE.base[topKey];
   if (!base) {
-    return { total: 0, weeks: 0, lines: [] };
+    return { total: 0, deliveryDays: 0, lines: [] };
   }
 
   let price = base.price;
@@ -436,33 +451,21 @@ function buildEstimate() {
     }
   }
 
-  if (!loopRichnessRow.classList.contains("hidden")) {
-    const richnessKey = document.getElementById("loopRichness").value;
-    const richnessRule = multiply(PRICE_TABLE.multipliers[richnessKey]);
-    const richnessLabel = document.getElementById("loopRichness").selectedOptions[0].textContent;
+  if (!richnessRow.classList.contains("hidden")) {
+    const richnessRule = multiply(PRICE_TABLE.multipliers[richness.value]);
+    const richnessLabel = richness.selectedOptions[0].textContent;
     price *= richnessRule.price;
     weeks *= richnessRule.weeks;
     addLine(lines, `リッチさ: ${richnessLabel}`, `料金×${richnessRule.price} / 納期×${richnessRule.weeks}`);
   }
 
-  if (!loopTrackingRow.classList.contains("hidden")) {
-    const trackingKey = document.getElementById("loopTracking").value;
-    const trackingRule = multiply(PRICE_TABLE.multipliers[trackingKey]);
-    const trackingLabel = document.getElementById("loopTracking").selectedOptions[0].textContent;
-    price *= trackingRule.price;
-    weeks *= trackingRule.weeks;
-    addLine(lines, `Live2Dトラッキング: ${trackingLabel}`, `料金×${trackingRule.price} / 納期×${trackingRule.weeks}`);
-  }
-
-  if (!diffRow.classList.contains("hidden")) {
-    const diff = getInt("diffCount");
-    if (diff > 0) {
-      const isLoop = path.some((n) => n.showLoopDiff);
-      const add = isLoop ? PRICE_TABLE.additions.loopDiffEach : PRICE_TABLE.additions.live2dDiffEach;
-      price += add.price * diff;
-      weeks += add.weeks * diff;
-      addLine(lines, `差分数 ${diff}`, `料金+${yen(add.price)}×${diff} / 納期+${add.weeks}週間×${diff}`);
-    }
+  const diffRule = PRICE_TABLE.additions[diffAdditionKey];
+  const diff = diffRule ? getInt("diffCount") : 0;
+  if (diff > 0) {
+    price += diffRule.price * diff;
+    weeks += (diffRule.weeks ?? diffRule.days / 7) * diff;
+    const duration = diffRule.weeks === undefined ? `${diffRule.days}日` : `${diffRule.weeks}週間`;
+    addLine(lines, `差分数 ${diff}`, `料金+${yen(diffRule.price)}×${diff} / 納期+${duration}×${diff}`);
   }
 
   const usageType = document.getElementById("usageType").value;
@@ -488,7 +491,14 @@ function buildEstimate() {
     addLine(lines, "特別価格", `料金×${LIVE2D_CAMPAIGN.priceMultiplier}（60%OFF）`);
   }
 
-  return { total: price, weeks, lines, hasPriceTable: true };
+  let deliveryDays = 0;
+  if (weeks) {
+    deliveryDays = diffRule?.days !== undefined
+      ? Math.max(1, Math.round(weeks * 7))
+      : Math.max(1, Math.round(weeks)) * 7;
+  }
+  const total = Math.round(price / 100) * 100;
+  return { total, deliveryDays, lines, hasPriceTable: true };
 }
 
 function getCheckedConfirmations() {
@@ -533,9 +543,11 @@ function updateAll() {
   paymentNoticeRow.classList.toggle("hidden", !needDepositCheck);
   if (!needDepositCheck) confirmDepositPolicy.checked = false;
   const canOpenGoogleForm = estimate.hasPriceTable !== false && allConfirmationsChecked();
-  const scheduleRange = getScheduleRange(estimate.weeks);
-  estimateTotal.textContent = estimate.hasPriceTable === false ? "料金表を読み込めません" : yen(estimate.total);
-  estimateDelivery.textContent = `概算納期: ${estimate.weeks ? weeksToLabel(estimate.weeks) : "-"}`;
+  const scheduleRange = getScheduleRange(estimate.deliveryDays);
+  const deliveryLabel = deliveryDaysToLabel(estimate.deliveryDays);
+  const totalLabel = estimate.hasPriceTable === false ? "料金表を読み込めません" : yen(estimate.total);
+  estimateTotal.textContent = totalLabel;
+  estimateDelivery.textContent = `概算納期: ${deliveryLabel}`;
   estimateStartDate.textContent = `着手予定日: ${scheduleRange.startLabel}`;
   estimateDueDate.textContent = `納品予定日: ${scheduleRange.dueLabel}`;
   renderBreakdown(estimate.lines);
@@ -559,8 +571,8 @@ function updateAll() {
     "【確認済み項目】",
     ...(confirmations.length ? confirmations.map((item) => `- ${item}`) : ["- なし"]),
     "",
-    `概算合計: ${estimate.hasPriceTable === false ? "料金表を読み込めません" : yen(estimate.total)}`,
-    `概算納期: ${estimate.weeks ? weeksToLabel(estimate.weeks) : "-"}`,
+    `概算合計: ${totalLabel}`,
+    `概算納期: ${deliveryLabel}`,
     `着手予定日: ${scheduleRange.startLabel}`,
     `納品予定日: ${scheduleRange.dueLabel}`,
     "※ この金額は概算です。",
@@ -583,8 +595,7 @@ selects.forEach((selectEl, idx) => {
   "live2dModeling",
   "partsCountChoice",
   "usageType",
-  "loopRichness",
-  "loopTracking",
+  "richness",
   "paymentMethod",
   "confirmDepositPolicy",
   "diffCount",
@@ -653,16 +664,11 @@ async function init() {
   }
   refreshHierarchyFrom(0);
   applyCategoryDefaults();
-  document.getElementById("loopRichness").value = "loop_richness_mid";
-  document.getElementById("loopTracking").value = "loop_tracking_no";
   live2dChecksRow.classList.add("hidden");
   partsCountRow.classList.add("hidden");
   diffRow.classList.add("hidden");
-  if (LIVE2D_CAMPAIGN.hideHighLevelOptions) {
-    ["parts_100", "parts_over_100"].forEach((value) => {
-      const option = partsCountChoice.querySelector(`option[value="${value}"]`);
-      if (option) option.remove();
-    });
+  if (LIVE2D_CAMPAIGN.hideOver100Option) {
+    partsCountChoice.querySelector('option[value="parts_over_100"]').remove();
   }
   updateAll();
 }
