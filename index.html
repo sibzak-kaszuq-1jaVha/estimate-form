@@ -4,15 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>料金目安チェック</title>
-  <link rel="stylesheet" href="style.css?v=20260702-1">
+  <link rel="stylesheet" href="style.css?v=20261123-4">
 </head>
 <body>
   <main class="container">
-    <h1>料金目安チェック</h1>
+    <header class="masthead">
+      <p class="signature">あでの <span>/</span> Illustration &amp; Live2D</p>
+      <h1>料金目安チェック</h1>
     <p class="note">表示金額はすべて<strong>概算</strong>です。</p>
+    </header>
+    <div class="intro">
     <p class="warning">料金計算・相談送信のみでは依頼確定になりません。内容確認後に正式なお見積もりをご案内します。</p>
     <p class="note">このページでは概算算出のみ行います。正式な問い合わせ送信はGoogleフォームで行ってください。</p>
 
+    </div>
+    <div class="workspace">
     <section class="panel">
       <h2>制作内容</h2>
 
@@ -92,7 +98,7 @@
       </fieldset>
     </section>
 
-    <section class="panel">
+    <section class="panel summary">
       <h2>概算結果</h2>
       <p class="estimate-label">概算見積もり</p>
       <p id="estimateTotal" class="estimate-total">¥0</p>
@@ -107,13 +113,7 @@
       </p>
     </section>
 
-    <section class="panel">
-      <h2>自由記述</h2>
-      <p>詳しいご依頼内容、作品イメージ、参考資料、納期や料金に関するご相談など、自由にご記載ください。</p>
-      <p class="warning">個人情報（本名・住所・電話番号・メールアドレスなど）はこの欄に記載しないでください。</p>
-      <textarea id="freeMemo" rows="6" placeholder="自由にご記載ください"></textarea>
-    </section>
-
+    </div>
     <section class="panel">
       <h2>ご依頼内容・使用用途について</h2>
       <div class="usage-policy-note">
@@ -149,6 +149,13 @@
     </section>
 
     <section class="panel">
+      <h2>自由記述</h2>
+      <p>詳しいご依頼内容、作品イメージ、参考資料、納期や料金に関するご相談など、自由にご記載ください。</p>
+      <p class="warning">個人情報（本名・住所・電話番号・メールアドレスなど）はこの欄に記載しないでください。</p>
+      <textarea aria-label="自由記述" id="freeMemo" rows="6" placeholder="自由にご記載ください"></textarea>
+    </section>
+
+    <section class="panel">
       <fieldset>
         <legend>確認項目（チェックして了承）</legend>
         <label><input id="confirmNoAiUse" type="checkbox"> AI学習への利用は禁止です</label>
@@ -162,7 +169,7 @@
     <section class="panel">
       <h2>Googleフォームへ進む</h2>
       <p>このページは概算のみです。正式な問い合わせ送信はGoogleフォームで行ってください。</p>
-      <textarea id="inquiryBody" rows="12" readonly></textarea>
+      <textarea aria-label="お問い合わせ本文" id="inquiryBody" rows="12" readonly></textarea>
       <div class="button-row">
         <button id="copyButton" type="button">コピー</button>
         <span id="copyStatus" aria-live="polite"></span>
