@@ -423,24 +423,25 @@ function buildEstimate() {
   });
 
   if (!live2dChecksRow.classList.contains("hidden")) {
-    if (document.getElementById("live2dCharDesign").checked) {
-      const r = multiply(PRICE_TABLE.multipliers.live2d_char_design);
-      price *= r.price;
+    // Full-model price remains the product of the existing full-scope multipliers.
+    // Selected production stages are additive shares of that full price.
+    const stages = [
+      { id: "live2dCharDesign", key: "live2d_char_design", label: "キャラデザ", percent: 10 },
+      { id: "live2dPartsDraft", key: "live2d_parts_draft", label: "パーツ分け原画", percent: 50 },
+      { id: "live2dModeling", key: "live2d_modeling", label: "モデリング", percent: 40 }
+    ];
+    const fullMultiplier = stages.reduce(
+      (total, stage) => total * multiply(PRICE_TABLE.multipliers[stage.key]).price, 1
+    );
+    let selectedPercent = 0;
+    stages.forEach((stage) => {
+      if (!document.getElementById(stage.id).checked) return;
+      const r = multiply(PRICE_TABLE.multipliers[stage.key]);
+      selectedPercent += stage.percent;
       weeks *= r.weeks;
-      addLine(lines, "依頼内容: キャラデザ", `料金×${r.price} / 納期×${r.weeks}`);
-    }
-    if (document.getElementById("live2dPartsDraft").checked) {
-      const r = multiply(PRICE_TABLE.multipliers.live2d_parts_draft);
-      price *= r.price;
-      weeks *= r.weeks;
-      addLine(lines, "依頼内容: パーツ分け原画", `料金×${r.price} / 納期×${r.weeks}`);
-    }
-    if (document.getElementById("live2dModeling").checked) {
-      const r = multiply(PRICE_TABLE.multipliers.live2d_modeling);
-      price *= r.price;
-      weeks *= r.weeks;
-      addLine(lines, "依頼内容: モデリング", `料金×${r.price} / 納期×${r.weeks}`);
-    }
+      addLine(lines, `依頼内容: ${stage.label}`, `一式料金の${stage.percent}% / 納期×${r.weeks}`);
+    });
+    price *= fullMultiplier * (selectedPercent / 100);
     if (!partsCountRow.classList.contains("hidden")) {
       const pKey = document.getElementById("partsCountChoice").value;
       const pRule = multiply(PRICE_TABLE.multipliers[pKey]);
