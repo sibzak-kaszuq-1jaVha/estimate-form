@@ -1,13 +1,13 @@
 let PRICE_TABLE = null;
 let priceTableLoadError = "";
-const PRICES_JSON_URL = "./prices.json";
+const PRICES_JSON_URL = "./prices.json?v=20261210-1";
 const SCHEDULE_CONFIG_URL = "./schedule-config.json";
 let scheduleConfig = { startDate: "" };
 
 const GOOGLE_FORM_URL = "https://forms.gle/Uaienez6aJw63dor7";
 const LIVE2D_CAMPAIGN = {
   enabled: true,
-  priceMultiplier: 0.4,
+  priceMultiplier: 0.5,
   hideOver100Option: true
 };
 const LIVE2D_DEFAULT_ALL_CHECKED = true;
@@ -423,25 +423,23 @@ function buildEstimate() {
   });
 
   if (!live2dChecksRow.classList.contains("hidden")) {
-    // Full-model price remains the product of the existing full-scope multipliers.
-    // Selected production stages are additive shares of that full price.
+    // Stage shares are additive against the full-model base for both price and delivery.
     const stages = [
-      { id: "live2dCharDesign", key: "live2d_char_design", label: "キャラデザ", percent: 10 },
-      { id: "live2dPartsDraft", key: "live2d_parts_draft", label: "パーツ分け原画", percent: 50 },
-      { id: "live2dModeling", key: "live2d_modeling", label: "モデリング", percent: 40 }
+      { id: "live2dCharDesign", key: "live2d_char_design", label: "キャラデザ" },
+      { id: "live2dPartsDraft", key: "live2d_parts_draft", label: "パーツ分け原画" },
+      { id: "live2dModeling", key: "live2d_modeling", label: "モデリング" }
     ];
-    const fullMultiplier = stages.reduce(
-      (total, stage) => total * multiply(PRICE_TABLE.multipliers[stage.key]).price, 1
-    );
-    let selectedPercent = 0;
+    let priceShare = 0;
+    let weeksShare = 0;
     stages.forEach((stage) => {
       if (!document.getElementById(stage.id).checked) return;
-      const r = multiply(PRICE_TABLE.multipliers[stage.key]);
-      selectedPercent += stage.percent;
-      weeks *= r.weeks;
-      addLine(lines, `依頼内容: ${stage.label}`, `一式料金の${stage.percent}% / 納期×${r.weeks}`);
+      const rule = PRICE_TABLE.multipliers[stage.key];
+      priceShare += rule.price;
+      weeksShare += rule.weeks;
+      addLine(lines, `依頼内容: ${stage.label}`, `一式料金の${Math.round(rule.price * 100)}% / 一式納期の${Math.round(rule.weeks * 100)}%`);
     });
-    price *= fullMultiplier * (selectedPercent / 100);
+    price *= priceShare;
+    weeks *= weeksShare;
     if (!partsCountRow.classList.contains("hidden")) {
       const pKey = document.getElementById("partsCountChoice").value;
       const pRule = multiply(PRICE_TABLE.multipliers[pKey]);
@@ -489,12 +487,12 @@ function buildEstimate() {
 
   if (topKey === "live2d_model" && LIVE2D_CAMPAIGN.enabled) {
     price *= LIVE2D_CAMPAIGN.priceMultiplier;
-    addLine(lines, "特別価格", `料金×${LIVE2D_CAMPAIGN.priceMultiplier}（60%OFF）`);
+    addLine(lines, "特別価格", `料金×${LIVE2D_CAMPAIGN.priceMultiplier}（50%OFF）`);
   }
 
   let deliveryDays = 0;
   if (weeks) {
-    deliveryDays = diffRule?.days !== undefined
+    deliveryDays = topKey === "live2d_model" || diffRule?.days !== undefined
       ? Math.max(1, Math.round(weeks * 7))
       : Math.max(1, Math.round(weeks)) * 7;
   }
