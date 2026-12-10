@@ -1,6 +1,6 @@
 let PRICE_TABLE = null;
 let priceTableLoadError = "";
-const PRICES_JSON_URL = "./prices.json?v=20261210-1";
+const PRICES_JSON_URL = "./prices.json?v=20261210-2";
 const SCHEDULE_CONFIG_URL = "./schedule-config.json";
 let scheduleConfig = { startDate: "" };
 
