@@ -496,7 +496,7 @@ function buildEstimate() {
       ? Math.max(1, Math.round(weeks * 7))
       : Math.max(1, Math.round(weeks)) * 7;
   }
-  const total = Math.round(price / 100) * 100;
+  const total = Math.round(price / 1000) * 1000;
   return { total, deliveryDays, lines, hasPriceTable: true };
 }
 
